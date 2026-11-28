@@ -21,7 +21,7 @@ jobs:
       deployment: false
     steps:
       - name: Harden Runner
-        uses: anthony-spruyt/repo-operator/.github/actions/harden-runner@8a1c3905b7cd5234d03d34aba07eeddabf671675 # main
+        uses: anthony-spruyt/repo-operator/.github/actions/harden-runner@685ff75ce3229076671e00f77daf204afde89e9c # main
         with:
           allowed-endpoints: >-
             api.github.com:443
@@ -51,7 +51,7 @@ jobs:
       deployment: false
     steps:
       - name: Harden Runner
-        uses: anthony-spruyt/repo-operator/.github/actions/harden-runner@8a1c3905b7cd5234d03d34aba07eeddabf671675 # main
+        uses: anthony-spruyt/repo-operator/.github/actions/harden-runner@685ff75ce3229076671e00f77daf204afde89e9c # main
         with:
           allowed-endpoints: >-
             api.github.com:443
