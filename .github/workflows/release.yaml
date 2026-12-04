@@ -29,7 +29,7 @@ jobs:
       contents: read
     steps:
       - name: Harden Runner
-        uses: anthony-spruyt/repo-operator/.github/actions/harden-runner@cb1f7d0dbab657cf28b4c63ff81f5c24b4331f32 # main
+        uses: anthony-spruyt/repo-operator/.github/actions/harden-runner@95bcc5eab07e05ddb785aaeddd70c7ac60b61508 # main
         with:
           allowed-endpoints: >-
             api.github.com:443
@@ -73,7 +73,7 @@ jobs:
         working-directory: packages/xfg
     steps:
       - name: Harden Runner
-        uses: anthony-spruyt/repo-operator/.github/actions/harden-runner@cb1f7d0dbab657cf28b4c63ff81f5c24b4331f32 # main
+        uses: anthony-spruyt/repo-operator/.github/actions/harden-runner@95bcc5eab07e05ddb785aaeddd70c7ac60b61508 # main
         with:
           allowed-endpoints: >-
             api.github.com:443
