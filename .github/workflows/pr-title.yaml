@@ -26,12 +26,12 @@ jobs:
       pull-requests: "read"
     steps:
       - name: "Harden Runner"
-        uses: "anthony-spruyt/repo-operator/.github/actions/harden-runner@f6e036f1b8d14b66fb144e0905e424e1c83f9fc3"
+        uses: "anthony-spruyt/repo-operator/.github/actions/harden-runner@e56bcdf8685503959ba0a375c85ad551e6df07ad"
         with:
           disable-sudo-and-containers: true
           allowed-endpoints: "api.github.com:443 results-receiver.actions.githubusercontent.com:443"
       - name: "Check Conventional Commits"
-        uses: "amannn/action-semantic-pull-request@2252a14e810aa9b85c2d560bd7070c802206ecf6"
+        uses: "amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5"
         env:
           GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
         with:

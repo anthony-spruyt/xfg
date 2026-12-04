@@ -30,7 +30,7 @@ Once the owner approves, brief the helper with the design verbatim, its gate che
 - Each helper works in its own clone from `workspace.sh <owner/repo> <task-name>` (no worktrees or hand-made clones), stages only its own files, and waits for other helpers on the same repo.
 - Steer a running helper with `SendMessage`; never start a duplicate. Each fix round you delegate gets a new helper, and a builder that follows a BLOCKED one gets that builder's notes path.
 - Every brief gives the goal and evidence (`file:line`), constraints and merge rules, whether to push or (review-first) commit and stop, what not to touch, when to stop, a report cap, and the Definition of Ready. A review brief also says whether the target is pushed (give the CI-green PR head sha) or local.
-- A CI wait runs `ci-status.sh --wait --repo <owner/repo>` with the PR or sha and any `--no-sonar`/`--no-codeql`, never `gh pr checks` or `gh run watch`.
+- A CI wait runs `ci-status.sh --wait --repo <owner/repo>` with `--pr <n>` or `--sha <full-sha>` and any `--no-sonar`/`--no-codeql`, never `gh pr checks` or `gh run watch`.
 - PRs squash-merge, so extra pushes are fine; fix commit wording at squash-merge time, not with follow-up commits.
 - Act on a helper's result only once it has finished (`ListAgents` doesn't show it running), and check its key claims first: the sha exists, the PR and run state.
 - When a helper flags a pre-existing CI failure, tell the owner and start a separate fix round at once.

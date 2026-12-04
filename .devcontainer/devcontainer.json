@@ -42,7 +42,7 @@
       "gojqVersion": "0.12.20"
     },
     "ghcr.io/devcontainers-extra/features/renovate-cli": {
-      "version": "44.240.0"
+      "version": "44.257.9"
     },
     "ghcr.io/devcontainers/features/azure-cli": {
       "version": "2.93.0"
