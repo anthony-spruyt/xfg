@@ -42,10 +42,10 @@
       "gojqVersion": "0.12.20"
     },
     "ghcr.io/devcontainers-extra/features/renovate-cli": {
-      "version": "44.257.9"
+      "version": "45.4.0"
     },
     "ghcr.io/devcontainers/features/azure-cli": {
-      "version": "2.93.0"
+      "version": "2.94.0"
     }
   },
   "initializeCommand": "bash ${localWorkspaceFolder}/.devcontainer/initialize.sh",
