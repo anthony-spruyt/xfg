@@ -1,7 +1,7 @@
 # Coder workspaces set BASE_REGISTRY to Nexus.
 ARG BASE_REGISTRY=docker.io
 # renovate: datasource=docker depName=docker.io/aspruyt/devcontainer-common versioning=semver
-FROM $BASE_REGISTRY/aspruyt/devcontainer-common:2.5.8@sha256:666d7ee0fc529c3698bb10f3c12fdb68a5562f56f977a3a644f311bc6d2750f7
+FROM $BASE_REGISTRY/aspruyt/devcontainer-common:2.5.9@sha256:53a3a4170e0f6d59d8a8d78a487f88a6270da22f7e5ab5108d53bd72d5ec6a53
 
 # Route Ubuntu archive through Nexus apt-ubuntu-proxy when NEXUS_URL is
 # supplied at build time. Coder workspaces inject it via envbuilder_env.

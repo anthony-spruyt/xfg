@@ -110,10 +110,10 @@ bootstrap_plugins "$HOME/.claude/settings.json" false
 bootstrap_plugins "$workspace/.claude/settings.json" true
 bootstrap_plugins "$workspace/.claude/settings.local.json" true
 
-timeout --foreground 120 claude plugin marketplace update || echo "WARNING: marketplace update failed"
+timeout --foreground 120 claude plugin marketplace update </dev/null || echo "WARNING: marketplace update failed"
 
 timeout --foreground 60 claude plugin list --json </dev/null |
-  jq -r --arg ws "$workspace" '.[] | select(.scope == "user" or .projectPath == $ws) | "\(.id)\t\(.scope)"' |
+  jq -r --arg ws "$workspace" '.[] | select((.scope == "user" or .projectPath == $ws) and (.id | endswith("@builtin") | not)) | "\(.id)\t\(.scope)"' |
   sort -u | while IFS="$(printf '\t')" read -r id scope; do
   timeout --foreground 60 claude plugin update "$id" --scope "$scope" </dev/null || echo "WARNING: failed to update $id ($scope)"
 done
