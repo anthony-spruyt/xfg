@@ -14,4 +14,5 @@ for hook in .devcontainer/post-start.d/*.sh; do
   bash "$hook" || echo "WARNING: $hook failed"
 done
 
+printf 'post-start: done (took %ss)\n' "$SECONDS"
 exit 0
