@@ -1,5 +1,16 @@
 # Changelog
 
+## [9.0.3](https://github.com/anthony-spruyt/xfg/compare/v9.0.2...v9.0.3) (2026-12-18)
+
+
+### Dependencies
+
+* **deps:** lock file maintenance ([#1421](https://github.com/anthony-spruyt/xfg/issues/1421)) ([830de9d](https://github.com/anthony-spruyt/xfg/commit/830de9d9fef7e3cd16b92454eeafcf33569ac6d3))
+* **deps:** lock file maintenance ([#1429](https://github.com/anthony-spruyt/xfg/issues/1429)) ([aba5007](https://github.com/anthony-spruyt/xfg/commit/aba50075d94d3b2a263b89b917683defc0923f74))
+* **deps:** update dependency @types/node to v26 ([#1412](https://github.com/anthony-spruyt/xfg/issues/1412)) ([26c569f](https://github.com/anthony-spruyt/xfg/commit/26c569f8f4460d7e202dd14100ceeb9272a87442))
+* **deps:** update dependency @types/node to v26.6.11 ([#1417](https://github.com/anthony-spruyt/xfg/issues/1417)) ([b4ebfcb](https://github.com/anthony-spruyt/xfg/commit/b4ebfcb0ad1b7a87acd2d8c3af55aee8c5307970))
+* **deps:** update dependency @types/node to v26.6.12 ([#1438](https://github.com/anthony-spruyt/xfg/issues/1438)) ([22d1ebb](https://github.com/anthony-spruyt/xfg/commit/22d1ebbf59ff1d2060382ee94a1a7d1548567a70))
+
 ## [9.0.2](https://github.com/anthony-spruyt/xfg/compare/v9.0.1...v9.0.2) (2026-11-23)
 
 
