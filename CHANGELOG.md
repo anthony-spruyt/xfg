@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.0.4](https://github.com/anthony-spruyt/xfg/compare/v9.0.3...v9.0.4) (2026-12-23)
+
+
+### Dependencies
+
+* **deps:** lock file maintenance ([#1444](https://github.com/anthony-spruyt/xfg/issues/1444)) ([333a6cb](https://github.com/anthony-spruyt/xfg/commit/333a6cb8d52c383c0be7bfa379e7f3db6e3683fa))
+
 ## [9.0.3](https://github.com/anthony-spruyt/xfg/compare/v9.0.2...v9.0.3) (2026-12-21)
 
 
