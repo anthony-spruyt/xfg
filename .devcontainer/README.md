@@ -18,7 +18,8 @@ Repo-operator syncs a thin layer on top.
 ## Contents
 
 - `devcontainer.json` — VS Code devcontainer spec: base image, features, `runArgs`, mounts. Every repo gets yq, jq, gojq and actionlint from the base template; a repo adds its own features in its overlay.
-- `Dockerfile` — thin layer on `devcontainer-common` adding Nexus apt proxy when `NEXUS_URL` is set.
+- `Dockerfile` — thin layer on `devcontainer-common` adding Nexus apt proxy when `NEXUS_URL` is set, and `/etc/ssh/ssh_config.d/github.conf`, which sends SSH for `github.com` to `ssh.github.com` on port 443 because port 22 can stall. The host key is still checked as `github.com`, and any option set in a user's `~/.ssh/config` wins.
+- `claude-managed-settings.json` — installed into the image as Claude Code managed settings, so Claude sessions in the dev container that run in bypass mode never stop at a shell command permission prompt. An image that already has a managed settings file keeps it.
 - `setup-devcontainer.sh` — repo-specific tooling install hook (called by `devcontainer-post-create`).
 - `initialize.sh` — host-side SSH agent socket setup (runs before container creation).
 - `post-start.sh` — runs every `post-start.d/*.sh` on each container start, before the editor or Claude attaches. Groups add hooks by syncing a file into `post-start.d/`. A failing hook only warns.

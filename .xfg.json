@@ -36,6 +36,7 @@
         ".claude/statusline.sh",
         ".claude/xfg-managed.sh",
         ".devcontainer/.gitignore",
+        ".devcontainer/claude-managed-settings.json",
         ".devcontainer/devcontainer.json",
         ".devcontainer/Dockerfile",
         ".devcontainer/initialize.sh",

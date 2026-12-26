@@ -1,11 +1,24 @@
 # Coder workspaces set BASE_REGISTRY to Nexus.
 ARG BASE_REGISTRY=docker.io
 # renovate: datasource=docker depName=docker.io/aspruyt/devcontainer-common versioning=semver
-FROM $BASE_REGISTRY/aspruyt/devcontainer-common:2.5.9@sha256:53a3a4170e0f6d59d8a8d78a487f88a6270da22f7e5ab5108d53bd72d5ec6a53
+FROM $BASE_REGISTRY/aspruyt/devcontainer-common:2.5.10@sha256:d23db460217650573bba9c1b9e32824117910773ffd35eaf2cc50d10fa86e6fb
 
-# Route Ubuntu archive through Nexus apt-ubuntu-proxy when NEXUS_URL is
-# supplied at build time. Coder workspaces inject it via envbuilder_env.
-# Local devcontainers get no caching unless the user exports NEXUS_URL.
+# SSH to GitHub can stall on port 22. HostKeyAlias keeps the key check on the github.com known_hosts entry.
+RUN printf '%s\n' \
+    'Host github.com' \
+    '    HostName ssh.github.com' \
+    '    Port 443' \
+    '    HostKeyAlias github.com' \
+    '    ConnectTimeout 10' \
+    > /etc/ssh/ssh_config.d/github.conf
+
+# In the image, not ~/.claude, which is shared with the host.
+# Coder mounts its own file at the target, read-only, during the build, so never write over one.
+COPY claude-managed-settings.json /usr/local/share/claude-managed-settings.json
+RUN [ -e /etc/claude-code/managed-settings.json ] || \
+    install -Dm644 /usr/local/share/claude-managed-settings.json /etc/claude-code/managed-settings.json
+
+# Coder workspaces inject NEXUS_URL via envbuilder_env; local devcontainers get no apt caching unless the user exports it.
 ARG NEXUS_URL=""
 RUN set -eu; \
     if [ -z "${NEXUS_URL}" ]; then \
