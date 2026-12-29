@@ -14,7 +14,6 @@
   "remoteEnv": {
     "CLAUDE_CODE_DISABLE_INLINE_SHELL_RM_PROMPT": "1",
     "CLAUDE_CODE_DISABLE_SUBSTITUTION_RM_PROMPT": "1",
-    "CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS": "1",
     "CLAUDE_CODE_PLUGIN_PREFER_HTTPS": "1"
   },
   "runArgs": [
@@ -43,7 +42,7 @@
       "gojqVersion": "0.12.21"
     },
     "ghcr.io/devcontainers-extra/features/renovate-cli": {
-      "version": "45.32.5"
+      "version": "45.45.3"
     },
     "ghcr.io/devcontainers/features/azure-cli": {
       "version": "2.94.1"
