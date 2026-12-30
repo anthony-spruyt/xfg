@@ -23,6 +23,8 @@ chore: update devcontainer and ci
 
 AI is opt-in. If anything goes wrong (missing key, network error, a reply that is not a valid conventional commit), xfg logs a warning and uses the default message, after trying the [fallback provider](#fallback-provider) if one is set. The sync never fails because of AI.
 
+When the only problem with a reply is a subject over 72 characters, xfg first tells the same provider the rejected subject and its length, and asks once more for a shorter one.
+
 ## Quick Start
 
 ```yaml
@@ -275,3 +277,4 @@ xfg sends only the paths, change types (create/update/delete) and diffs, capped 
 - Diffs are capped at `maxDiffChars` (20,000 characters by default).
 - Responses are cached in memory for the run. The cache key is the prompt plus provider settings, including the fallback. When 50 repos get the exact same change, xfg makes one API call, not 50.
 - Transient errors (429, 5xx, timeouts) are retried with the same `--retries` setting as git operations.
+- A subject that is too long costs at most one extra request per provider.

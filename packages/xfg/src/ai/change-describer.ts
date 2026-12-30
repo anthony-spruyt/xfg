@@ -77,6 +77,15 @@ export function isConventionalSubject(subject: string): boolean {
   );
 }
 
+class SubjectTooLongError extends Error {
+  constructor(
+    message: string,
+    readonly subject: string
+  ) {
+    super(message);
+  }
+}
+
 export function parseDescription(raw: string): ChangeDescription {
   const json = raw
     .trim()
@@ -91,18 +100,25 @@ export function parseDescription(raw: string): ChangeDescription {
     typeof value === "string" ? neutralizeReferences(value.trim()) : "";
 
   const subject = text(parsed.subject);
-  if (!isConventionalSubject(subject)) {
-    throw new Error(
-      `AI subject is not a valid conventional commit: "${subject}"`
-    );
-  }
   const prSummary = text(parsed.prSummary);
+  if (!isConventionalSubject(subject)) {
+    const message = `AI subject is not a valid conventional commit: "${subject}"`;
+    // A subject of the right shape can only have failed on length.
+    if (prSummary && CONVENTIONAL_SUBJECT.test(subject)) {
+      throw new SubjectTooLongError(message, subject);
+    }
+    throw new Error(message);
+  }
   if (!prSummary) {
     throw new Error("AI response is missing prSummary");
   }
   const body = text(parsed.body);
 
   return { subject, ...(body ? { body } : {}), prSummary };
+}
+
+function shortenNote(subject: string): string {
+  return `Your previous reply was rejected: its subject "${subject}" is ${subject.length} characters, and the limit is ${MAX_SUBJECT_LENGTH}. Reply with the full JSON object again, with a shorter subject.`;
 }
 
 function truncationNote(droppedLines: number, midLine: boolean): string {
@@ -265,10 +281,21 @@ export class AiChangeDescriber implements IChangeDescriber {
     retries: number
   ): Promise<ChangeDescription> {
     const client = this.clientFactory(attempt.options, attempt.path);
-    const raw = await withRetry(
-      () => client.complete(attempt.system, attempt.user, RESPONSE_SCHEMA),
-      { retries, permanentErrorPatterns: AI_PERMANENT_ERROR_PATTERNS }
-    );
-    return parseDescription(raw);
+    const ask = (user: string) =>
+      withRetry(() => client.complete(attempt.system, user, RESPONSE_SCHEMA), {
+        retries,
+        permanentErrorPatterns: AI_PERMANENT_ERROR_PATTERNS,
+      });
+
+    const raw = await ask(attempt.user);
+    try {
+      return parseDescription(raw);
+    } catch (error) {
+      if (!(error instanceof SubjectTooLongError)) throw error;
+      this.log.debug(`${attempt.path}: AI subject is too long, asking again`);
+      return parseDescription(
+        await ask(`${attempt.user}\n\n${shortenNote(error.subject)}`)
+      );
+    }
   }
 }
