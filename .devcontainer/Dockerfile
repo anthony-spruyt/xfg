@@ -1,7 +1,7 @@
 # Coder workspaces set BASE_REGISTRY to Nexus.
 ARG BASE_REGISTRY=docker.io
 # renovate: datasource=docker depName=docker.io/aspruyt/devcontainer-common versioning=semver
-FROM $BASE_REGISTRY/aspruyt/devcontainer-common:2.5.10@sha256:d23db460217650573bba9c1b9e32824117910773ffd35eaf2cc50d10fa86e6fb
+FROM $BASE_REGISTRY/aspruyt/devcontainer-common:2.5.11@sha256:072642981b8047f7cafb2a786e547944048ba9d6b0c32d3d096819a6db00df49
 
 # SSH to GitHub can stall on port 22. HostKeyAlias keeps the key check on the github.com known_hosts entry.
 RUN printf '%s\n' \
