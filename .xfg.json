@@ -56,6 +56,7 @@
         ".github/pull_request_template.md",
         ".github/workflows/ci-repo.yaml",
         ".github/workflows/ci.yaml",
+        ".github/workflows/label-rerun.yaml",
         ".github/workflows/pr-title.yaml",
         ".github/workflows/trivy-scan.yaml",
         ".gitignore",

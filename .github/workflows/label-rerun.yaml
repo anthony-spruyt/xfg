@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/github-workflow.json
+# See https://github.com/anthony-spruyt/repo-operator/blob/main/src/templates/.github/workflows/label-rerun.yaml for template comments
+
+name: "Label Rerun"
+on:
+  pull_request:
+    types:
+      - "labeled"
+    branches:
+      - "main"
+permissions: {}
+jobs:
+  rerun:
+    name: "Rerun CI"
+    runs-on: "ubuntu-latest"
+    if: "github.event.label.name == 'run-integration' && github.event.pull_request.head.repo.full_name == github.repository"
+    timeout-minutes: 10
+    permissions:
+      actions: "write"
+    concurrency:
+      group: "label-rerun-${{ github.event.pull_request.number }}"
+      cancel-in-progress: false
+    steps:
+      - name: "Harden Runner"
+        uses: "anthony-spruyt/repo-operator/.github/actions/harden-runner@e56bcdf8685503959ba0a375c85ad551e6df07ad"
+        with:
+          disable-sudo-and-containers: true
+          allowed-endpoints: "api.github.com:443 results-receiver.actions.githubusercontent.com:443"
+      - name: "Re-run CI"
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          REPO: "${{ github.repository }}"
+          HEAD_REF: "${{ github.event.pull_request.head.ref }}"
+          HEAD_SHA: "${{ github.event.pull_request.head.sha }}"
+        run: |
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+          runs="repos/$REPO/actions/workflows/ci.yaml/runs"
+          # A fork's runs are listed too, under the same commit or branch name
+          own="[.workflow_runs[] | select(.head_repository.full_name == \"$REPO\")][0]"
+
+          # A label added as the PR opens can arrive before its CI run is listed
+          for _ in $(seq 12); do
+            run_id=$(gh api -X GET "$runs" -f event=pull_request -f head_sha="$HEAD_SHA" -f branch="$HEAD_REF" -F per_page=100 --jq "$own.id // empty") ||
+              fail "cannot list the CI runs of $HEAD_SHA"
+            [ -n "$run_id" ] && break
+            sleep 5
+          done
+          [ -n "$run_id" ] || fail "no CI run for $HEAD_SHA after 60 seconds"
+          run="repos/$REPO/actions/runs/$run_id"
+
+          status=$(gh api "$run" --jq .status) || fail "cannot read CI run $run_id"
+          if [ "$status" != completed ]; then
+            cancelled=true
+            gh api -X POST "$run/cancel" >/dev/null || cancelled=false
+            # GitHub force-stops cancelled jobs after 5 minutes; always() jobs, like summary, run on to their end
+            for _ in $(seq 84); do
+              status=$(gh api "$run" --jq .status) || fail "cannot read CI run $run_id"
+              [ "$status" = completed ] && break
+              # A refused cancel is fine only when the run had already finished
+              [ "$cancelled" = true ] || fail "cannot cancel CI run $run_id"
+              sleep 5
+            done
+            [ "$status" = completed ] || fail "CI run $run_id did not stop in 7 minutes"
+          fi
+
+          # Re-running an older commit's run would cancel the CI of a newer push
+          latest=$(gh api -X GET "$runs" -f event=pull_request -f branch="$HEAD_REF" -F per_page=100 --jq "$own.head_sha // empty") ||
+            fail "cannot list the CI runs of the PR branch"
+          [ -n "$latest" ] || fail "no CI run listed for the PR branch"
+          if [ "$latest" != "$HEAD_SHA" ]; then
+            echo "::notice::A newer commit has its own CI run: nothing to re-run"
+            exit 0
+          fi
+
+          gh api -X POST "$run/rerun" >/dev/null || fail "cannot re-run CI run $run_id"
+          echo "::notice::Re-running CI run $run_id"

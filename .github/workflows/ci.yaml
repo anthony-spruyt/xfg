@@ -6,18 +6,13 @@ on:
   pull_request:
     branches:
       - "main"
-    types:
-      - "opened"
-      - "synchronize"
-      - "reopened"
-      - "labeled"
   push:
     branches:
       - "main"
 permissions: {}
 concurrency:
-  group: "${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.action != 'labeled' && github.event.pull_request.number || github.run_id }}"
-  cancel-in-progress: "${{ github.event_name == 'pull_request' && github.event.action != 'labeled' }}"
+  group: "${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}"
+  cancel-in-progress: "${{ github.event_name == 'pull_request' }}"
 jobs:
   lint:
     permissions:
@@ -25,20 +20,19 @@ jobs:
       contents: "read"
       security-events: "write"
     uses: "anthony-spruyt/repo-operator/.github/workflows/_lint.yaml@e56bcdf8685503959ba0a375c85ad551e6df07ad"
-    if: "github.event.action != 'labeled' || github.event.label.name == 'run-integration'"
   repo:
     needs:
       - "lint"
     permissions:
       contents: "read"
+      pull-requests: "read"
     uses: "./.github/workflows/ci-repo.yaml"
     secrets: "inherit"
-    if: "github.event.action != 'labeled' || github.event.label.name == 'run-integration'"
   image:
     needs:
       - "lint"
       - "repo"
-    if: "github.event.action != 'labeled' || github.event.label.name == 'run-integration'"
+    if: "!cancelled() && needs.lint.result == 'success' && (needs.repo.result == 'success' || needs.repo.result == 'skipped')"
     permissions:
       contents: "read"
     uses: "anthony-spruyt/repo-operator/.github/workflows/_images.yaml@e56bcdf8685503959ba0a375c85ad551e6df07ad"
@@ -48,7 +42,7 @@ jobs:
       - "repo"
       - "image"
       - "sonar"
-    if: "always() && (github.event.action != 'labeled' || github.event.label.name == 'run-integration')"
+    if: "always()"
     permissions:
       actions: "read"
       contents: "read"
@@ -56,4 +50,3 @@ jobs:
   sonar:
     permissions: {}
     uses: "anthony-spruyt/repo-operator/.github/workflows/_sonar-new-issues.yaml@e56bcdf8685503959ba0a375c85ad551e6df07ad"
-    if: "github.event.action != 'labeled' || github.event.label.name == 'run-integration'"
