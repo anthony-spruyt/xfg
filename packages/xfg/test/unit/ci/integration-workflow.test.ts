@@ -1,6 +1,14 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
@@ -399,38 +407,20 @@ describe("ci.yaml", () => {
       CallerJob & { needs?: string[]; if?: string; permissions?: unknown }
     >;
   };
-  const LABEL_GUARD =
-    "github.event.action != 'labeled' || github.event.label.name == 'run-integration'";
-  const guards: Record<string, string> = {
-    lint: LABEL_GUARD,
-    repo: LABEL_GUARD,
-    image: LABEL_GUARD,
-    summary: `always() && (${LABEL_GUARD})`,
-    sonar: LABEL_GUARD,
-  };
-
-  test("adding a label starts a run", () => {
-    assert.deepEqual(ci.on.pull_request.types, [
-      "opened",
-      "synchronize",
-      "reopened",
-      "labeled",
-    ]);
+  // GitHub judges a required check by the newest run, so a run started by a label would replace the result
+  test("a label never starts a run", () => {
+    assert.ok(!ci.on.pull_request.types?.includes("labeled"));
   });
-
-  // Otherwise any other label posts an all-skipped green summary over the real result
-  for (const name of Object.keys(ci.jobs)) {
-    test(`${name} skips runs started by a label other than run-integration`, () => {
-      assert.equal(ci.jobs[name].if, guards[name]);
-    });
-  }
 
   test("repo runs ci-repo.yaml after lint with inherited secrets", () => {
     const repo = ci.jobs.repo;
     assert.equal(repo.uses, "./.github/workflows/ci-repo.yaml");
     assert.deepEqual(repo.needs, ["lint"]);
     assert.equal(repo.secrets, "inherit");
-    assert.deepEqual(repo.permissions, { contents: "read" });
+    assert.deepEqual(repo.permissions, {
+      contents: "read",
+      "pull-requests": "read",
+    });
   });
 
   test("image runs the shared _images.yaml after lint and repo", () => {
@@ -455,7 +445,7 @@ describe("ci.yaml", () => {
 
   test("summary judges lint, repo, image and sonar even when they fail", () => {
     assert.deepEqual(ci.jobs.summary.needs, ["lint", "repo", "image", "sonar"]);
-    assert.match(ci.jobs.summary.if ?? "", /^always\(\) && /);
+    assert.equal(ci.jobs.summary.if, "always()");
   });
 
   test("summary needs every other job", () => {
@@ -463,6 +453,121 @@ describe("ci.yaml", () => {
     for (const name of Object.keys(ci.jobs).filter((n) => n !== "summary")) {
       assert.ok(needs.includes(name), `summary does not need ${name}`);
     }
+  });
+});
+
+describe("check-changes run-integration label", () => {
+  const job = workflow("ci-repo.yaml").jobs["check-changes"] as Job & {
+    permissions?: unknown;
+  };
+  const step = job.steps.find(
+    (candidate) => candidate.name === "Check for integration-relevant changes"
+  );
+
+  // The label label-rerun.yaml re-runs CI for, so the two cannot drift apart
+  function label(): string {
+    const rerun = workflow("label-rerun.yaml").jobs.rerun as Job & {
+      if: string;
+    };
+    const name = /github\.event\.label\.name == '([^']+)'/.exec(rerun.if)?.[1];
+    assert.ok(name, "label-rerun.yaml names no label");
+    return name;
+  }
+
+  // Runs the step on a change outside the package, so only the label can turn anything on
+  function check(event: string, labels: string[], ghFails = false) {
+    const dir = mkdtempSync(join(tmpdir(), "check-changes-"));
+    const output = join(dir, "output");
+    const calls = join(dir, "calls");
+    writeFileSync(output, "");
+    writeFileSync(calls, "");
+    writeFileSync(join(dir, "git"), "#!/bin/sh\necho README.md\n", {
+      mode: 0o755,
+    });
+    writeFileSync(
+      join(dir, "gh"),
+      [
+        "#!/bin/sh",
+        'echo "$*" >>"$FAKE_CALLS"',
+        'if [ -n "$FAKE_FAIL" ]; then echo "gh: HTTP 502" >&2; exit 1; fi',
+        '[ "$1 $2 $3" = "api --paginate repos/o/r/issues/7/labels" ] || exit 1',
+        'printf "%b" "$FAKE_LABELS"',
+        "",
+      ].join("\n"),
+      { mode: 0o755 }
+    );
+    const result = spawnSync("/bin/bash", ["-e", "-c", step?.run ?? ""], {
+      encoding: "utf-8",
+      env: {
+        PATH: `${dir}:/usr/bin:/bin`,
+        BASE_REF: "main",
+        COMMIT_SHA: "head",
+        EVENT_NAME: event,
+        HEAD_REF: "feat",
+        IS_FORK: "false",
+        REPO: "o/r",
+        PR_NUMBER: event === "pull_request" ? "7" : "",
+        GITHUB_OUTPUT: output,
+        FAKE_CALLS: calls,
+        FAKE_FAIL: ghFails ? "1" : "",
+        FAKE_LABELS: labels.map((name) => `${name}\\n`).join(""),
+      },
+    });
+    return {
+      status: result.status,
+      log: `${result.stdout}${result.stderr}`,
+      outputs: readFileSync(output, "utf-8").trim(),
+      calls: readFileSync(calls, "utf-8"),
+    };
+  }
+
+  test("a PR that has the label, read from the API, builds and runs integration tests", () => {
+    const result = check("pull_request", ["blocked", label()]);
+
+    assert.equal(result.status, 0, result.log);
+    assert.equal(
+      result.outputs,
+      "build-needed=true\nintegration-needed=true",
+      result.log
+    );
+  });
+
+  test("a PR without that exact label skips both", () => {
+    const result = check("pull_request", ["blocked", `${label()}-later`]);
+
+    assert.equal(result.status, 0, result.log);
+    assert.equal(
+      result.outputs,
+      "build-needed=false\nintegration-needed=false",
+      result.log
+    );
+  });
+
+  test("a failed label lookup fails the step, so it never skips the tests by mistake", () => {
+    const result = check("pull_request", [], true);
+
+    assert.notEqual(result.status, 0, result.log);
+    assert.equal(result.outputs, "");
+  });
+
+  test("a push looks up no labels", () => {
+    const result = check("push", []);
+
+    assert.equal(result.status, 0, result.log);
+    assert.equal(result.calls, "");
+  });
+
+  test("the step can call the API, with permission to read the PR's labels", () => {
+    assert.deepEqual(job.permissions, {
+      contents: "read",
+      "pull-requests": "read",
+    });
+    assert.equal(step?.env?.GH_TOKEN, "${{ github.token }}");
+    assert.equal(step?.env?.REPO, "${{ github.repository }}");
+    assert.equal(
+      step?.env?.PR_NUMBER,
+      "${{ github.event.pull_request.number }}"
+    );
   });
 });
 
