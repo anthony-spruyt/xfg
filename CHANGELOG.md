@@ -1,5 +1,23 @@
 # Changelog
 
+## [9.0.5](https://github.com/anthony-spruyt/xfg/compare/v9.0.4...v9.0.5) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update dependency libsodium-wrappers to ^0.9.0 ([#1459](https://github.com/anthony-spruyt/xfg/issues/1459)) ([61d21ca](https://github.com/anthony-spruyt/xfg/commit/61d21ca0f347383e8c63d03c3a173ae41ff346aa))
+
+
+### Dependencies
+
+* **deps:** lock file maintenance ([#1457](https://github.com/anthony-spruyt/xfg/issues/1457)) ([bc8707a](https://github.com/anthony-spruyt/xfg/commit/bc8707a037b460325f53c2842a8863dae16d6a71))
+* **deps:** update dependency typescript to v7 ([#1453](https://github.com/anthony-spruyt/xfg/issues/1453)) ([70fd37d](https://github.com/anthony-spruyt/xfg/commit/70fd37d92efc38a77251791635bf6ccb28c15750))
+
+
+### Continuous Integration
+
+* read the run-integration label from the API ([#1468](https://github.com/anthony-spruyt/xfg/issues/1468)) ([2531700](https://github.com/anthony-spruyt/xfg/commit/2531700775603bcf7fc7b426bbffd9beae32866e))
+
 ## [9.0.4](https://github.com/anthony-spruyt/xfg/compare/v9.0.3...v9.0.4) (2026-12-23)
 
 
