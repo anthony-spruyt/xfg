@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.0.6](https://github.com/anthony-spruyt/xfg/compare/v9.0.5...v9.0.6) (2026-12-31)
+
+
+### Bug Fixes
+
+* **ai:** ask once more when the subject is too long ([#1473](https://github.com/anthony-spruyt/xfg/issues/1473)) ([472e7ec](https://github.com/anthony-spruyt/xfg/commit/472e7ecc9d88dd6c5c192308b3cb623aa20eae5a))
+
 ## [9.0.5](https://github.com/anthony-spruyt/xfg/compare/v9.0.4...v9.0.5) (2026-12-30)
 
 
