@@ -65,6 +65,9 @@ const VALID = JSON.stringify({
   prSummary: "Updates the CI workflow to use actions/checkout v5.",
 });
 
+const TOO_LONG_SUBJECT = `ci(workflows): ${"x".repeat(58)}`;
+const TOO_LONG = JSON.stringify({ subject: TOO_LONG_SUBJECT, prSummary: "s" });
+
 describe("isConventionalSubject", () => {
   test("accepts valid subjects", () => {
     for (const s of [
@@ -376,6 +379,88 @@ describe("AiChangeDescriber", () => {
     assert.match(warnings[0], /AI commit message generation failed/);
   });
 
+  test("asks again when the subject is too long and uses the shorter one", async () => {
+    const { client, calls } = fakeClient([TOO_LONG, VALID]);
+    const { log, warnings } = fakeLog();
+    const describer = new AiChangeDescriber(() => client, log);
+    const result = await describer.describe({
+      files: FILES,
+      options: OPTIONS,
+      retries: 0,
+    });
+    assert.equal(result?.subject, "ci(workflows): pin actions/checkout to v5");
+    assert.equal(calls.length, 2);
+    assert.equal(warnings.length, 0);
+  });
+
+  test("the second request names the rejected subject, its length and the limit", async () => {
+    const { client, calls } = fakeClient([TOO_LONG, VALID]);
+    const { log } = fakeLog();
+    const describer = new AiChangeDescriber(() => client, log);
+    await describer.describe({ files: FILES, options: OPTIONS, retries: 0 });
+    const [first, second] = calls;
+    assert.ok(second.user.startsWith(first.user), "diff prompt is missing");
+    assert.match(second.user, /\+uses: actions\/checkout@v5/);
+    assert.ok(second.user.includes(`"${TOO_LONG_SUBJECT}"`));
+    assert.match(second.user, /\b73 characters\b/);
+    assert.match(second.user, /\b72\b/);
+    assert.equal(second.system, first.system);
+    assert.deepEqual(second.schema, first.schema);
+  });
+
+  test("does not ask again when more than the subject length is wrong", async () => {
+    for (const reply of [
+      { subject: "Update files", prSummary: "s" },
+      { subject: `Update ${"x".repeat(80)}`, prSummary: "s" },
+      { subject: TOO_LONG_SUBJECT },
+    ]) {
+      const { client, calls } = fakeClient([JSON.stringify(reply), VALID]);
+      const { log } = fakeLog();
+      const describer = new AiChangeDescriber(() => client, log);
+      const result = await describer.describe({
+        files: FILES,
+        options: OPTIONS,
+        retries: 0,
+      });
+      assert.equal(result, null, JSON.stringify(reply));
+      assert.equal(calls.length, 1, JSON.stringify(reply));
+    }
+  });
+
+  test("a second too-long subject falls back without a third request", async () => {
+    const { client, calls } = fakeClient([TOO_LONG, TOO_LONG, VALID]);
+    const { log, warnings } = fakeLog();
+    const describer = new AiChangeDescriber(() => client, log);
+    const result = await describer.describe({
+      files: FILES,
+      options: OPTIONS,
+      retries: 0,
+    });
+    assert.equal(result, null);
+    assert.equal(calls.length, 2);
+    assert.deepEqual(warnings, [
+      `AI commit message generation failed, using default message: AI subject is not a valid conventional commit: "${TOO_LONG_SUBJECT}"`,
+    ]);
+  });
+
+  test("the second request is retried on transient errors like the first", async () => {
+    const { client, calls } = fakeClient([
+      TOO_LONG,
+      new Error("Anthropic API 503: overloaded"),
+      VALID,
+    ]);
+    const { log } = fakeLog();
+    const describer = new AiChangeDescriber(() => client, log);
+    const result = await describer.describe({
+      files: FILES,
+      options: OPTIONS,
+      retries: 1,
+    });
+    assert.ok(result);
+    assert.equal(calls.length, 3);
+    assert.equal(calls[2].user, calls[1].user);
+  });
+
   test("returns null when the client throws", async () => {
     const { client } = fakeClient([new Error("Anthropic API 400: bad")]);
     const { log, warnings } = fakeLog();
@@ -544,6 +629,20 @@ describe("AiChangeDescriber fallback", () => {
     const result = await run(new AiChangeDescriber(factory, log));
     assert.ok(result);
     assert.equal(calls.length, 2);
+  });
+
+  test("falls back after the primary's subject is too long twice", async () => {
+    const { factory, calls } = routed({
+      "primary-model": [TOO_LONG, TOO_LONG],
+      "fallback-model": [VALID],
+    });
+    const { log } = fakeLog();
+    const result = await run(new AiChangeDescriber(factory, log));
+    assert.equal(result?.subject, "ci(workflows): pin actions/checkout to v5");
+    assert.deepEqual(
+      calls.map((c) => c.model),
+      ["primary-model", "primary-model", "fallback-model"]
+    );
   });
 
   test("falls back when the primary client cannot be built (missing key or header)", async () => {
